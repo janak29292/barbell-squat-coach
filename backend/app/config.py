@@ -60,11 +60,12 @@ class Settings(BaseModel):
             "http://localhost:5173,http://127.0.0.1:5173,http://localhost:7860,http://127.0.0.1:7860",
         )
         origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
-        space_host = os.environ.get("SPACE_HOST", "").strip()
-        if space_host:
-            hf_origin = f"https://{space_host.rstrip('/')}"
-            if hf_origin not in origins:
-                origins.append(hf_origin)
+        for env_key in ("SPACE_HOST", "RENDER_EXTERNAL_URL"):
+            val = os.environ.get(env_key, "").strip().rstrip("/")
+            if val:
+                origin = val if val.startswith("http") else f"https://{val}"
+                if origin not in origins:
+                    origins.append(origin)
         return origins
 
 

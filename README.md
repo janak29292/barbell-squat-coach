@@ -1,13 +1,3 @@
----
-title: Barbell Squat Side-View Coach
-emoji: 🏋️
-colorFrom: blue
-colorTo: slate
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Barbell Squat Side-View Coach
 
 A consumer-facing AI squat analysis application that accepts a side-view barbell squat video, tracks body landmarks and barbell path with explicit observed-vs-estimated uncertainty handling, and assesses every repetition strictly against an externalized, document-derived agent skill ([backend/skills/squat-assessment/SKILL.md](backend/skills/squat-assessment/SKILL.md)).
@@ -40,8 +30,8 @@ See `.env.example` (never commit `.env` or secret values):
 
 - `GEMINI_API_KEY` — **Required** for AI assessment (free key at Google AI Studio: `aistudio.google.com`).
 - `GEMINI_MODEL` — Optional default model (default: `gemini-4-hydrogen`; UI dropdown also allows `gemini-3.8-flash` and `gemini-3.5-flash-lite`).
-- `SESSION_SECRET` — Strongly recommended in production/HF Spaces for signing ephemeral session tokens (auto-generated ephemerally if omitted locally).
-- `ALLOWED_ORIGINS` — Comma-separated CORS/Origin allowlist (automatically includes `https://$SPACE_HOST` on Hugging Face Spaces).
+- `SESSION_SECRET` — Strongly recommended in production for signing ephemeral session tokens (auto-generated ephemerally if omitted locally).
+- `ALLOWED_ORIGINS` — Comma-separated CORS/Origin allowlist (automatically includes `RENDER_EXTERNAL_URL` / `SPACE_HOST` when deployed).
 
 ## Local Setup & Launch
 
@@ -70,14 +60,12 @@ npm run dev
 ```
 Open `http://localhost:5173`. (In production/Docker mode, build `frontend` with `npm run build` and FastAPI serves both the UI and `/api/*` from one origin.)
 
-## Deploying to Hugging Face Spaces (Free Forever)
+## Deploying on Render (Free Forever, No Credit Card)
 
-1. Create a new Space on Hugging Face with **SDK = Docker** and **CPU Basic (16 GB RAM, Free)**.
-2. In Space **Settings → Variables and secrets**, add:
-   - `GEMINI_API_KEY` (Secret)
-   - `SESSION_SECRET` (Secret — any random 32+ char string)
-3. Push this repository (ensuring `AI_Engineer_Hiring_Assignment.pdf`, `jd.md`, and `.env` are excluded via `.gitignore`).
-4. HF Spaces builds `Dockerfile` and serves the single-origin app on port `7860`.
+1. Push this repository to GitHub (`.gitignore` excludes `AI_Engineer_Hiring_Assignment.pdf`, `jd.md`, `.env`, and downloaded binaries).
+2. On [render.com](https://render.com) (sign in with GitHub — no credit card required), click **New → Blueprint** (uses `render.yaml`) or **New → Web Service** with **Language = Docker** and **Instance Type = Free ($0/month)**.
+3. Set `GEMINI_API_KEY` in Render's **Environment** tab (`SESSION_SECRET` auto-generates via `render.yaml`).
+4. Render builds `Dockerfile` and serves the single-origin React + FastAPI app. *(Free services sleep after 15 minutes of inactivity and take ~30–60s to wake on the first request.)*
 
 ## Hot-Swapping Rules During Review
 

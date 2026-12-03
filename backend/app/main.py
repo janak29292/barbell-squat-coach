@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -38,7 +39,7 @@ rate_limiter = SlidingWindowRateLimiter(
     max_requests=settings.rate_limit_max_uploads,
     window_sec=settings.rate_limit_window_sec,
 )
-executor = ThreadPoolExecutor(max_workers=2)
+executor = ThreadPoolExecutor(max_workers=1)
 
 app = FastAPI(title="AI Squat Analysis API", version="1.0.0")
 
@@ -180,6 +181,8 @@ def _process_job(job: JobRecord, raw_video_path: Path, model_name: str) -> None:
         job_manager.complete(job, result)
     except Exception as exc:
         job_manager.fail(job, stage=job.stage, error_message=str(exc))
+    finally:
+        gc.collect()
 
 
 @app.get("/api/health")

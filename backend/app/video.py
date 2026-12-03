@@ -105,11 +105,13 @@ def normalize_video(
             f"{meta.duration_sec:.1f}s{rot_note}. Normalizing to {target_fps}fps..."
         )
 
-    # FFmpeg auto-applies displaymatrix rotation when decoding; scale keeps max dimension <= 1280 and even dims
-    vf = f"fps={target_fps},scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))'"
+    # FFmpeg auto-applies displaymatrix rotation; cap max dim <= 960 and threads <= 2 for 512 MB hosts
+    vf = f"fps={target_fps},scale='if(gt(iw,ih),min(960,iw),-2)':'if(gt(iw,ih),-2,min(960,ih))'"
     cmd = [
         "ffmpeg",
         "-y",
+        "-threads",
+        "2",
         "-i",
         str(input_path),
         "-vf",
@@ -120,6 +122,8 @@ def normalize_video(
         "veryfast",
         "-crf",
         "23",
+        "-threads",
+        "2",
         "-pix_fmt",
         "yuv420p",
         "-an",
