@@ -1,0 +1,32 @@
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+
+# Assignment source files (keep local only)
+AI_Engineer_Hiring_Assignment.pdf
+jd.md
+
+# Runtime / temp / samples / downloaded model binaries
+backend/tmp/
+backend/models/*.task
+samples/
+*.mp4
+*.mov
+*.webm
+
+# Python
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+.vite/
+.DS_Store
+Thumbs.db
