@@ -29,7 +29,7 @@ Interactive ReactJS UI (frontend/src/)
 See `.env.example` (never commit `.env` or secret values):
 
 - `GEMINI_API_KEY` — **Required** for AI assessment (free key at Google AI Studio: `aistudio.google.com`).
-- `GEMINI_MODEL` — Optional default model (default: `gemini-4-hydrogen`; UI dropdown also allows `gemini-3.8-flash` and `gemini-3.5-flash-lite`).
+- `GEMINI_MODEL` — Optional default model (default: `gemini-3.5-flash-lite`; UI dropdown also allows `gemini-4-hydrogen` and `gemini-3.8-flash`).
 - `SESSION_SECRET` — Strongly recommended in production for signing ephemeral session tokens (auto-generated ephemerally if omitted locally).
 - `ALLOWED_ORIGINS` — Comma-separated CORS/Origin allowlist (automatically includes `RENDER_EXTERNAL_URL` / `SPACE_HOST` when deployed).
 

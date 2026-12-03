@@ -30,7 +30,7 @@ def test_health_endpoint() -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["gemini_model"] == "gemini-4-hydrogen"
+    assert data["gemini_model"] == "gemini-3.5-flash-lite"
     model_ids = [m["id"] for m in data["supported_models"]]
     assert "gemini-4-hydrogen" in model_ids
     assert "gemini-3.8-flash" in model_ids

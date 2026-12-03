@@ -20,16 +20,16 @@ load_dotenv(BASE_DIR / ".env", override=False)
 
 SUPPORTED_GEMINI_MODELS: list[dict[str, str]] = [
     {
+        "id": "gemini-3.5-flash-lite",
+        "label": "Gemini 3.5 Flash-Lite (Default — Fast & reliable on free tier)",
+    },
+    {
         "id": "gemini-4-hydrogen",
-        "label": "Gemini 4 Hydrogen (Default — Balanced reasoning & vision)",
+        "label": "Gemini 4 Hydrogen (Higher reasoning; may hit free-tier spikes)",
     },
     {
         "id": "gemini-3.8-flash",
-        "label": "Gemini 3.8 Flash (Full Flash multimodal)",
-    },
-    {
-        "id": "gemini-3.5-flash-lite",
-        "label": "Gemini 3.5 Flash-Lite (Fastest / high quota)",
+        "label": "Gemini 3.8 Flash (Full Flash; may hit free-tier spikes)",
     },
 ]
 ALLOWED_GEMINI_MODEL_IDS: set[str] = {m["id"] for m in SUPPORTED_GEMINI_MODELS}
@@ -39,7 +39,7 @@ class Settings(BaseModel):
     """Runtime settings for the FastAPI backend."""
 
     gemini_api_key: str = Field(default_factory=lambda: os.environ.get("GEMINI_API_KEY", "").strip())
-    gemini_model: str = Field(default_factory=lambda: os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen")
+    gemini_model: str = Field(default_factory=lambda: os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite")
     session_secret: str = Field(default_factory=lambda: os.environ.get("SESSION_SECRET", "").strip() or secrets.token_hex(32))
     session_ttl_sec: int = 4 * 3600
     max_upload_mb: int = int(os.environ.get("MAX_UPLOAD_MB", "100"))

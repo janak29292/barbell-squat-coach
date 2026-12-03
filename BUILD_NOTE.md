@@ -17,7 +17,7 @@
 ## Approximate Build & Per-Video Costs
 
 - **Infrastructure Cost:** **$0** — runs locally or on Hugging Face Spaces Docker CPU Basic (16 GB RAM, 2 vCPU, free tier without credit card; sleeps after 48h inactivity).
-- **LLM API Cost:** **$0** on Google AI Studio Gemini Free Tier (`gemini-4-hydrogen` default, with UI dropdown for `gemini-3.8-flash` and `gemini-3.5-flash-lite`), subject to per-project RPM/TPM/RPD rate limits. *(At standard paid Flash rates, ~12–14 compressed 640px keyframes + telemetry + `SKILL.md` + structured JSON output is roughly ~8k–12k input tokens and ~1.5k–2.5k output/thinking tokens per video—well under $0.01/video.)*
+- **LLM API Cost:** **$0** on Google AI Studio Gemini Free Tier (`gemini-3.5-flash-lite` default for reliable free-tier availability, with UI dropdown for `gemini-4-hydrogen` and `gemini-3.8-flash`), subject to per-project RPM/TPM/RPD rate limits. *(At standard paid Flash rates, ~12–14 compressed 640px keyframes + telemetry + `SKILL.md` + structured JSON output is roughly ~8k–12k input tokens and ~1.5k–2.5k output/thinking tokens per video—well under $0.01/video.)*
 
 ## Key Trade-offs & Known Limitations
 

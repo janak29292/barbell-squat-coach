@@ -16,14 +16,14 @@ import { UploadStage } from "./components/UploadStage";
 import type { AnalysisResult, HealthStatus, JobEvent, ModelOption, SkillDoc } from "./types";
 
 const DEFAULT_MODELS: ModelOption[] = [
-  { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (Default — Balanced reasoning & vision)" },
-  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (Full Flash multimodal)" },
-  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (Fastest / high quota)" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (Default — Fast & reliable on free tier)" },
+  { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (Higher reasoning; may hit free-tier spikes)" },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (Full Flash; may hit free-tier spikes)" },
 ];
 
 export default function App() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [selectedModel, setSelectedModel] = useState<string>("gemini-4-hydrogen");
+  const [selectedModel, setSelectedModel] = useState<string>("gemini-3.5-flash-lite");
   const [sessionError, setSessionError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<"upload" | "processing" | "results">("upload");
