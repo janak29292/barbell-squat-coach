@@ -236,28 +236,24 @@ def extract_keyframe_snapshots(
     if frames:
         target_indices.append(("Setup / Initial frame", 0))
     for rep in reps:
-        mid_desc = (rep.start_frame + rep.bottom_frame) // 2
         early_asc = min(rep.end_frame, rep.bottom_frame + max(4, (rep.end_frame - rep.bottom_frame) // 4))
         target_indices.extend(
             [
-                (f"Rep {rep.rep_number} Start (t={rep.start_sec:.2f}s)", rep.start_frame),
-                (f"Rep {rep.rep_number} Mid-Descent", mid_desc),
                 (f"Rep {rep.rep_number} Bottom (t={rep.bottom_sec:.2f}s)", rep.bottom_frame),
-                (f"Rep {rep.rep_number} Early Ascent", early_asc),
-                (f"Rep {rep.rep_number} Lockout (t={rep.end_sec:.2f}s)", rep.end_frame),
+                (f"Rep {rep.rep_number} Early Ascent (t={frames[early_asc].timestamp_sec:.2f}s)", early_asc),
             ]
         )
     if len(frames) > 2:
         target_indices.append((f"Final frame (t={frames[-1].timestamp_sec:.2f}s)", len(frames) - 1))
 
-    # Deduplicate and cap keyframes at 14 to stay comfortably within free-tier TPM limits
+    # Deduplicate and cap at 6 keyframes so free-tier requests stay fast and avoid mid-stream 503 drops
     seen = set()
     unique_targets: list[tuple[str, int]] = []
     for label, idx in target_indices:
         if idx not in seen and 0 <= idx < len(frames):
             seen.add(idx)
             unique_targets.append((label, idx))
-    unique_targets = unique_targets[:14]
+    unique_targets = unique_targets[:6]
 
     cap = cv2.VideoCapture(str(video_path))
     snapshots: list[dict] = []
@@ -267,10 +263,10 @@ def extract_keyframe_snapshots(
         if not ok:
             continue
         h, w = frame_bgr.shape[:2]
-        scale = min(1.0, 640.0 / max(w, h))
+        scale = min(1.0, 480.0 / max(w, h))
         if scale < 1.0:
             frame_bgr = cv2.resize(frame_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
-        ok_enc, buf = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+        ok_enc, buf = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 72])
         if ok_enc:
             snapshots.append(
                 {

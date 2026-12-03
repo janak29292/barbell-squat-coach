@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import base64
 import json
-import time
 from typing import Callable, Optional
 
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
-from app.config import SUPPORTED_GEMINI_MODELS, Settings
+from app.config import Settings
 from app.models import AssessmentReport, FrameTelemetry, RepMetrics, VideoSuitability
 from app.skill_loader import LoadedSkill
 
@@ -89,28 +88,46 @@ def run_gemini_assessment(
 
     client = genai.Client(api_key=settings.gemini_api_key)
 
-    def _stream_call(target_model: str, use_thinking: bool) -> str:
+    def _call_model(target_model: str, thinking_effort: Optional[str], stream: bool) -> str:
         config_kwargs: dict = {
             "response_mime_type": "application/json",
             "response_schema": AssessmentReport,
             "temperature": 0.2,
         }
-        if use_thinking:
+        if thinking_effort is not None:
             if "gemini-2.5" in target_model:
                 config_kwargs["thinking_config"] = types.ThinkingConfig(
                     include_thoughts=True,
-                    thinking_budget=2048,
+                    thinking_budget=1024,
                 )
             else:
+                level = getattr(types.ThinkingLevel, thinking_effort, types.ThinkingLevel.LOW)
                 config_kwargs["thinking_config"] = types.ThinkingConfig(
                     include_thoughts=True,
-                    thinking_level=types.ThinkingLevel.MEDIUM,
+                    thinking_level=level,
                 )
         config = types.GenerateContentConfig(**config_kwargs)
 
         if on_step:
-            mode_label = "with live thinking stream" if use_thinking else "standard structured mode"
-            on_step(f"Calling Gemini ({target_model}) {mode_label}...")
+            mode_label = (
+                f"thinking={thinking_effort} ({'stream' if stream else 'direct'})"
+                if thinking_effort
+                else "fast direct JSON mode"
+            )
+            on_step(f"Calling Gemini ({target_model}) · {mode_label}...")
+
+        if not stream:
+            resp = client.models.generate_content(model=target_model, contents=contents, config=config)
+            if resp.candidates and resp.candidates[0].content and resp.candidates[0].content.parts:
+                texts = []
+                for part in resp.candidates[0].content.parts:
+                    if getattr(part, "thought", False):
+                        if part.text and on_thinking:
+                            on_thinking(part.text)
+                    elif part.text:
+                        texts.append(part.text)
+                return "".join(texts).strip()
+            return (resp.text or "").strip()
 
         json_chunks: list[str] = []
         response_stream = client.models.generate_content_stream(
@@ -132,62 +149,21 @@ def run_gemini_assessment(
                     json_chunks.append(part.text)
         return "".join(json_chunks).strip()
 
-    candidates = [preferred_model] + [
-        m["id"] for m in SUPPORTED_GEMINI_MODELS if m["id"] != preferred_model
-    ]
-
-    raw_json = ""
     used_model = preferred_model
-    last_error: Optional[Exception] = None
-
-    for idx, cand_model in enumerate(candidates):
-        for attempt in range(2):
-            try:
-                raw_json = _stream_call(cand_model, use_thinking=True)
-                used_model = cand_model
-                last_error = None
-                break
-            except genai_errors.APIError as exc:
-                msg = str(exc)
-                last_error = exc
-                if exc.code == 400 and "thinking" in msg.lower():
-                    if on_thinking:
-                        on_thinking(f"[{cand_model}] Native thinking unsupported; retrying standard structured mode...\n")
-                    try:
-                        raw_json = _stream_call(cand_model, use_thinking=False)
-                        used_model = cand_model
-                        last_error = None
-                        break
-                    except genai_errors.APIError as inner_exc:
-                        last_error = inner_exc
-                        exc = inner_exc
-                        msg = str(inner_exc)
-
-                is_transient = exc.code in (429, 500, 503, 504) or any(
-                    k in msg for k in ("UNAVAILABLE", "RESOURCE_EXHAUSTED", "overloaded", "high demand")
-                )
-                if is_transient and attempt == 0:
-                    if on_step:
-                        on_step(f"{cand_model} returned {exc.code} (temporary demand/quota); retrying in 2s...")
-                    time.sleep(2.0)
-                    continue
-                if is_transient and idx + 1 < len(candidates):
-                    next_model = candidates[idx + 1]
-                    if on_step:
-                        on_step(f"{cand_model} unavailable ({exc.code}); falling back to {next_model}...")
-                    if on_thinking:
-                        on_thinking(f"\n[{cand_model} returned {exc.code}; switching to {next_model}]\n")
-                    break
-                if exc.code == 429 or "RESOURCE_EXHAUSTED" in msg:
-                    raise RuntimeError(
-                        "Gemini Free Tier rate limit reached (429) across available models. Wait 30-60s and retry."
-                    ) from exc
-                raise RuntimeError(f"Gemini API error ({exc.code}) on {cand_model}: {msg}") from exc
-        if last_error is None and raw_json:
-            break
-
-    if last_error is not None and not raw_json:
-        raise RuntimeError(f"All free-tier Gemini models returned temporary errors. Last error: {last_error}") from last_error
+    try:
+        raw_json = _call_model(preferred_model, thinking_effort="MEDIUM", stream=True)
+    except genai_errors.APIError as exc:
+        msg = str(exc)
+        if exc.code == 429 or "RESOURCE_EXHAUSTED" in msg:
+            raise RuntimeError(
+                f"Gemini Free Tier rate limit reached (429) on {preferred_model}. Wait 30-60s and try again."
+            ) from exc
+        if exc.code == 400 and "thinking" in msg.lower():
+            if on_thinking:
+                on_thinking(f"[{preferred_model}] Native thinking unsupported; using standard structured mode...\n")
+            raw_json = _call_model(preferred_model, thinking_effort=None, stream=True)
+        else:
+            raise RuntimeError(f"Gemini API error ({exc.code}) on {preferred_model}: {msg}") from exc
 
     if on_step:
         on_step(f"Validating {used_model} output against structured finding & citation schema...")
